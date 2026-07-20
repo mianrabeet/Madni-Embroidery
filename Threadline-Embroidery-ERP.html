@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Threadline ERP — Embroidery Factory Management</title>
+<style>
+:root{
+  --ink:#1b1f23;
+  --charcoal:#20242c;
+  --charcoal-2:#2a2f39;
+  --paper:#f6f5f1;
+  --card:#ffffff;
+  --line:#e4e1d8;
+  --teal:#1f6f5c;
+  --teal-d:#154f41;
+  --teal-l:#e7f2ee;
+  --amber:#c98a2b;
+  --amber-l:#fbf0dc;
+  --coral:#c0473b;
+  --coral-l:#fbe9e6;
+  --slate:#5b6472;
+  --gold:#b08d3e;
+  --radius:10px;
+  --shadow:0 1px 2px rgba(20,20,20,.06), 0 4px 14px rgba(20,20,20,.05);
+  --font-display:'Sora','Segoe UI',system-ui,-apple-system,sans-serif;
+  --font-body:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;
+  --font-mono:'JetBrains Mono','Consolas',monospace;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;height:100%;}
+body{
+  font-family:var(--font-body);
+  background:var(--paper);
+  color:var(--ink);
+  -webkit-font-smoothing:antialiased;
+  overflow:hidden;
+}
+h1,h2,h3,h4{font-family:var(--font-display);margin:0;letter-spacing:-.01em;}
+button{font-family:inherit;cursor:pointer;}
+input,select,textarea{font-family:inherit;}
+a{color:inherit;}
+::-webkit-scrollbar{width:9px;height:9px;}
+::-webkit-scrollbar-thumb{background:#d3cfc2;border-radius:8px;}
+::-webkit-scrollbar-track{background:transparent;}
+
+/* ===== LOGIN ===== */
+#loginScreen{
+  position:fixed;inset:0;background:linear-gradient(160deg,var(--charcoal) 0%, #171a20 60%, #10131a 100%);
+  display:flex;align-items:center;justify-content:center;z-index:999;padding:20px;
+}
+.login-card{
+  background:var(--card);border-radius:16px;padding:38px 34px;width:100%;max-width:380px;
+  box-shadow:0 20px 60px rgba(0,0,0,.4);
+}
+.brand-mark{display:flex;align-items:center;gap:10px;margin-bottom:22px;}
+.spool{width:34px;height:34px;flex-shrink:0;}
+.brand-mark .name{font-family:var(--font-display);font-weight:700;font-size:19px;letter-spacing:-.02em;}
+.brand-mark .name span{color:var(--teal);}
+.login-card h2{font-size:20px;margin-bottom:4px;}
+.login-sub{color:var(--slate);font-size:13px;margin-bottom:22px;}
+.field{margin-bottom:14px;}
+.field label{display:block;font-size:12px;font-weight:600;color:var(--slate);margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em;}
+.field input,.field select,.field textarea{
+  width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;font-size:14px;background:#fff;color:var(--ink);
+  transition:border-color .15s;
+}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--teal);}
+.btn{
+  border:none;border-radius:8px;padding:10px 16px;font-size:13.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px;
+  transition:transform .1s, opacity .15s; white-space:nowrap;
+}
+.btn:active{transform:scale(.97);}
+.btn-primary{background:var(--teal);color:#fff;}
+.btn-primary:hover{background:var(--teal-d);}
+.btn-full{width:100%;justify-content:center;padding:11px;}
+.btn-outline{background:#fff;border:1.5px solid var(--line);color:var(--ink);}
+.btn-outline:hover{border-color:var(--teal);color:var(--teal);}
+.btn-ghost{background:transparent;color:var(--slate);}
+.btn-ghost:hover{color:var(--ink);}
+.btn-danger{background:var(--coral-l);color:var(--coral);}
+.btn-danger:hover{background:var(--coral);color:#fff;}
+.btn-sm{padding:6px 10px;font-size:12px;border-radius:6px;}
+.login-hint{margin-top:16px;font-size:11.5px;color:var(--slate);background:var(--teal-l);padding:10px 12px;border-radius:8px;line-height:1.5;}
+.login-err{color:var(--coral);font-size:12.5px;margin-top:6px;min-height:16px;}
+
+/* ===== APP SHELL ===== */
+#app{display:none;height:100%;}
+.shell{display:flex;height:100%;}
+.sidebar{
+  width:230px;flex-shrink:0;background:var(--charcoal);color:#cfd3da;display:flex;flex-direction:column;
+  height:100%;transition:transform .25s ease;z-index:60;
+}
+.side-brand{padding:20px 18px 14px;display:flex;align-items:center;gap:9px;border-bottom:1px solid rgba(255,255,255,.06);}
+.side-brand .name{font-family:var(--font-display);font-weight:700;color:#fff;font-size:16px;}
+.side-brand .name span{color:#5fbfa4;}
+.side-nav{flex:1;overflow-y:auto;padding:10px 10px;}
+.nav-item{
+  display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;font-size:13.5px;font-weight:500;
+  color:#aeb4bf;cursor:pointer;margin-bottom:2px;user-select:none;
+}
+.nav-item .ic{width:18px;text-align:center;font-size:15px;}
+.nav-item:hover{background:rgba(255,255,255,.05);color:#fff;}
+.nav-item.active{background:var(--teal);color:#fff;}
+.side-foot{padding:12px 14px;border-top:1px solid rgba(255,255,255,.06);font-size:12px;}
+.user-chip{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.avatar{width:28px;height:28px;border-radius:50%;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0;}
+.user-chip .meta{overflow:hidden;}
+.user-chip .uname{color:#fff;font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.user-chip .urole{color:#8a92a0;font-size:11px;text-transform:capitalize;}
+
+.main{flex:1;display:flex;flex-direction:column;min-width:0;height:100%;}
+.topbar{
+  height:56px;flex-shrink:0;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;
+  padding:0 18px;gap:14px;
+}
+.hamburger{display:none;background:none;border:none;font-size:20px;color:var(--ink);padding:4px;}
+.topbar h1{font-size:17px;}
+.topbar .spacer{flex:1;}
+.top-search{position:relative;display:flex;align-items:center;}
+.top-search input{
+  width:220px;padding:8px 12px 8px 30px;border:1.5px solid var(--line);border-radius:20px;font-size:13px;background:var(--paper);
+}
+.top-search .ic{position:absolute;left:10px;font-size:13px;color:var(--slate);}
+.lang-toggle{display:flex;background:var(--paper);border-radius:20px;padding:2px;border:1px solid var(--line);}
+.lang-toggle button{border:none;background:transparent;padding:5px 11px;border-radius:16px;font-size:11.5px;font-weight:700;color:var(--slate);}
+.lang-toggle button.active{background:var(--charcoal);color:#fff;}
+.bell{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:50%;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:15px;}
+.bell .dot{position:absolute;top:6px;right:7px;width:7px;height:7px;border-radius:50%;background:var(--coral);display:none;}
+
+.content{flex:1;overflow-y:auto;padding:20px 22px 60px;}
+.page{display:none;}
+.page.active{display:block;animation:fadein .18s ease;}
+@keyframes fadein{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+.page-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px;}
+.page-head h2{font-size:20px;}
+.page-head .sub{color:var(--slate);font-size:12.5px;margin-top:2px;}
+.row-actions{display:flex;gap:8px;flex-wrap:wrap;}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);}
+.pad{padding:16px 18px;}
+
+/* stat cards */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:12px;margin-bottom:18px;}
+.stat-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;position:relative;overflow:hidden;}
+.stat-card .lbl{font-size:11.5px;color:var(--slate);text-transform:uppercase;letter-spacing:.03em;font-weight:600;}
+.stat-card .val{font-family:var(--font-display);font-size:24px;font-weight:700;margin-top:4px;}
+.stat-card .bar{position:absolute;left:0;top:0;bottom:0;width:4px;}
+.stat-card.teal .bar{background:var(--teal);} .stat-card.amber .bar{background:var(--amber);}
+.stat-card.coral .bar{background:var(--coral);} .stat-card.slate .bar{background:var(--slate);}
+
+.dash-grid{display:grid;grid-template-columns:2fr 1fr;gap:16px;}
+@media(max-width:900px){.dash-grid{grid-template-columns:1fr;}}
+.section-title{font-size:13.5px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:6px;}
+
+/* tables */
+.table-wrap{overflow-x:auto;}
+table.data{width:100%;border-collapse:collapse;font-size:13px;}
+table.data th{
+  text-align:left;padding:9px 12px;background:var(--paper);color:var(--slate);font-weight:700;font-size:11px;
+  text-transform:uppercase;letter-spacing:.03em;border-bottom:1px solid var(--line);white-space:nowrap;
+}
+table.data td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle;}
+table.data tbody tr:hover{background:var(--teal-l);}
+table.data td.num{font-family:var(--font-mono);}
+.empty-row td{text-align:center;color:var(--slate);padding:30px;}
+
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700;text-transform:capitalize;}
+.badge.teal{background:var(--teal-l);color:var(--teal-d);}
+.badge.amber{background:var(--amber-l);color:#8a6417;}
+.badge.coral{background:var(--coral-l);color:var(--coral);}
+.badge.slate{background:#eceef0;color:var(--slate);}
+
+.search-bar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;}
+.search-bar input,.search-bar select{padding:8px 12px;border:1.5px solid var(--line);border-radius:8px;font-size:13px;background:#fff;}
+.search-bar input{flex:1;min-width:160px;}
+
+.icon-btn{background:var(--paper);border:1px solid var(--line);border-radius:6px;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;color:var(--slate);}
+.icon-btn:hover{color:var(--teal);border-color:var(--teal);}
+.icon-btn.danger:hover{color:var(--coral);border-color:var(--coral);}
+
+/* modal */
+.modal-bg{position:fixed;inset:0;background:rgba(20,22,26,.55);display:none;align-items:flex-start;justify-content:center;z-index:200;overflow-y:auto;padding:30px 14px;}
+.modal-bg.show{display:flex;}
+.modal{background:#fff;border-radius:14px;width:100%;max-width:560px;box-shadow:0 25px 70px rgba(0,0,0,.35);animation:modalin .16s ease;}
+@keyframes modalin{from{opacity:0;transform:translateY(10px) scale(.98);}to{opacity:1;transform:none;}}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line);}
+.modal-head h3{font-size:16px;}
+.modal-body{padding:18px 20px;max-height:70vh;overflow-y:auto;}
+.modal-foot{padding:14px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;}
+.form-grid .full{grid-column:1/-1;}
+@media(max-width:520px){.form-grid{grid-template-columns:1fr;}}
+.field small{color:var(--slate);}
+.file-preview{width:100%;max-height:140px;object-fit:contain;border-radius:8px;border:1px dashed var(--line);margin-top:6px;background:var(--paper);}
+
+.toast-wrap{position:fixed;bottom:18px;right:18px;z-index:400;display:flex;flex-direction:column;gap:8px;}
+.toast{background:var(--charcoal);color:#fff;padding:11px 16px;border-radius:8px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.3);animation:toastin .18s ease;}
+@keyframes toastin{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;flex-wrap:wrap;}
+.tab{padding:9px 14px;font-size:13px;font-weight:600;color:var(--slate);border-bottom:2px solid transparent;cursor:pointer;}
+.tab.active{color:var(--teal);border-color:var(--teal);}
+
+.kv{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line);font-size:13px;}
+.kv .k{color:var(--slate);}
+.kv .v{font-weight:700;}
+
+.progress{height:7px;background:var(--paper);border-radius:6px;overflow:hidden;}
+.progress i{display:block;height:100%;background:var(--teal);}
+
+.mobile-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:55;}
+
+@media(max-width:860px){
+  .sidebar{position:fixed;top:0;bottom:0;left:0;transform:translateX(-100%);width:240px;}
+  .sidebar.open{transform:translateX(0);}
+  .hamburger{display:block;}
+  .top-search{display:none;}
+  .mobile-overlay.show{display:block;}
+  .content{padding:14px 12px 60px;}
+  .stat-grid{grid-template-columns:repeat(2,1fr);}
+}
+@media print{
+  body *{visibility:hidden;}
+  #printArea, #printArea *{visibility:visible;}
+  #printArea{position:absolute;top:0;left:0;width:100%;}
+}
+</style>
+</head>
+<body>
+
+<!-- ===================== LOGIN ===================== -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="brand-mark">
+      <svg class="spool" viewBox="0 0 40 40"><rect x="10" y="4" width="20" height="32" rx="3" fill="#1f6f5c"/><ellipse cx="20" cy="6" rx="12" ry="4" fill="#5fbfa4"/><ellipse cx="20" cy="34" rx="12" ry="4" fill="#154f41"/><path d="M10 12 Q20 16 30 12 M10 20 Q20 24 30 20 M10 28 Q20 32 30 28" stroke="#e7f2ee" stroke-width="1.4" fill="none"/></svg>
+      <div class="name">Thread<span>line</span> ERP</div>
+    </div>
+    <h2 id="loginTitle">Sign in</h2>
+    <div class="login-sub" id="loginSub">Enter your factory login to continue.</div>
+    <div class="field"><label>Username</label><input id="loginUser" placeholder="owner"></div>
+    <div class="field"><label>Password</label><input id="loginPass" type="password" placeholder="••••••••"></div>
+    <button class="btn btn-primary btn-full" onclick="doLogin()">Sign in</button>
+    <div class="login-err" id="loginErr"></div>
+    <div class="login-hint">Default login: <b>owner</b> / <b>owner123</b><br>All data stays on this device — nothing is sent online.</div>
+  </div>
+</div>
+
+<!-- ===================== APP ===================== -->
+<div id="app">
+<div class="shell">
+  <div class="mobile-overlay" id="mobileOverlay" onclick="toggleSidebar(false)"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="side-brand">
+      <svg width="26" height="26" viewBox="0 0 40 40"><rect x="10" y="4" width="20" height="32" rx="3" fill="#5fbfa4"/><ellipse cx="20" cy="6" rx="12" ry="4" fill="#8fd9c4"/><ellipse cx="20" cy="34" rx="12" ry="4" fill="#1f6f5c"/></svg>
+      <div class="name">Thread<span>line</span></div>
+    </div>
+    <nav class="side-nav" id="sideNav"></nav>
+    <div class="side-foot">
+      <div class="user-chip">
+        <div class="avatar" id="userAvatar">O</div>
+        <div class="meta"><div class="uname" id="userNameTag">Owner</div><div class="urole" id="userRoleTag">owner</div></div>
+      </div>
+      <button class="btn btn-ghost btn-sm" style="width:100%;justify-content:center;color:#aeb4bf" onclick="doLogout()">⏻ Sign out</button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <button class="hamburger" onclick="toggleSidebar(true)">☰</button>
+      <h1 id="pageTitle">Dashboard</h1>
+      <div class="spacer"></div>
+      <div class="top-search"><span class="ic">🔍</span><input id="globalSearch" placeholder="Search orders, customers, designs…" onkeyup="globalSearch(this.value)"></div>
+      <div class="lang-toggle">
+        <button id="langEnBtn" class="active" onclick="setLang('en')">EN</button>
+        <button id="langUrBtn" onclick="setLang('ur')">اردو</button>
+      </div>
+      <div class="bell" onclick="showPage('dashboard')" title="Notifications"><span>🔔</span><span class="dot" id="bellDot"></span></div>
+    </div>
+    <div class="content" id="content">
+      <!-- pages injected by JS -->
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="modal-bg" id="modalBg"><div class="modal" id="modalBox"></div></div>
+<div class="toast-wrap" id="toastWrap"></div>
+<div id="printArea" style="display:none"></div>
+
+<script>
+/* ======================================================================
+   THREADLINE ERP — single-file embroidery factory management app
+   All data persists in localStorage on this device only.
+   ====================================================================== */
+const DB_KEY='threadline_erp_v1';
+let DB=null;
+
+function uid(prefix){ return prefix+'_'+Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4); }
+function nowISO(){ return new Date().toISOString(); }
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function fmtDate(d){ if(!d) return '—'; try{ const dt=new Date(d); return dt.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});}catch(e){return d;} }
+function money(n){ n=Number(n)||0; const sym=(DB&&DB.company.currencySymbol)||'₨'; return sym+' '+n.toLocaleString('en-US',{maximumFractionDigits:0}); }
+function esc(s){ return (s===undefined||s===null)?'':String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function saveDB(){ localStorage.setItem(DB_KEY, JSON.stringify(DB)); }
+function loadDB(){ const raw=localStorage.getItem(DB_KEY); return raw?JSON.parse(raw):null; }
+
+function seedDB(){
+  const now=nowISO();
+  DB={
+    company:{name:'Al-Noor Embroidery', tagline:'Precision Stitching Since 2010', address:'Plot 14, Industrial Area, Faisalabad', phone:'0300-1234567', email:'info@alnoor.local', currency:'PKR', currencySymbol:'₨', taxRate:0, invoicePrefix:'INV-', nextInvoiceNo:1001, orderPrefix:'ORD-', nextOrderNo:501, lang:'en', whatsappCountryCode:'92'},
+    users:[
+      {id:uid('u'), username:'owner', password:'owner123', role:'owner', name:'Factory Owner'},
+      {id:uid('u'), username:'manager', password:'manager123', role:'manager', name:'Floor Manager'},
+      {id:uid('u'), username:'accountant', password:'acc123', role:'accountant', name:'Accounts Clerk'},
+      {id:uid('u'), username:'operator', password:'op123', role:'operator', name:'Machine Operator'},
+    ],
+    session:{userId:null},
+    customers:[
+      {id:uid('c'), name:'Ahmed Textiles', company:'Ahmed Textiles Pvt Ltd', mobile:'0321-1112233', whatsapp:'0321-1112233', address:'Shahrah-e-Faisal, Karachi', email:'ahmed@textiles.local', type:'Wholesale', createdAt:now},
+      {id:uid('c'), name:'Sana Boutique', company:'', mobile:'0333-4445566', whatsapp:'0333-4445566', address:'Liberty Market, Lahore', email:'', type:'Regular', createdAt:now},
+    ],
+    bills:[],
+    orders:[],
+    designs:[
+      {id:uid('d'), name:'Floral Paisley', code:'DSG-001', picture:'', dst:'', emb:'', pes:'', stitchCount:8500, colorCount:6, size:'20x20cm', category:'Floral', favorite:true},
+      {id:uid('d'), name:'Bold Monogram', code:'DSG-002', picture:'', dst:'', emb:'', pes:'', stitchCount:3200, colorCount:2, size:'10x10cm', category:'Monogram', favorite:false},
+    ],
+    production:[],
+    machines:[
+      {id:uid('m'), name:'Tajima TMEZ-1', number:'MC-01', heads:12, brand:'Tajima', runningHours:1240, status:'Running', maintenance:[], serviceReminder:'', breakdowns:[]},
+      {id:uid('m'), name:'Barudan BEXT', number:'MC-02', heads:8, brand:'Barudan', runningHours:860, status:'Idle', maintenance:[], serviceReminder:'', breakdowns:[]},
+      {id:uid('m'), name:'ZSK Racer', number:'MC-03', heads:6, brand:'ZSK', runningHours:2100, status:'Maintenance', maintenance:[], serviceReminder:todayStr(), breakdowns:[]},
+    ],
+    employees:[
+      {id:uid('e'), name:'Bilal Hussain', cnic:'35202-1234567-1', mobile:'0300-9998877', address:'Ghous Garh, Faisalabad', designation:'Machine Operator', salary:35000, attendance:[], overtime:0, performance:'Good'},
+      {id:uid('e'), name:'Imran Sheikh', cnic:'35202-7654321-2', mobile:'0301-1122334', address:'Samanabad, Faisalabad', designation:'Quality Checker', salary:28000, attendance:[], overtime:0, performance:'Excellent'},
+    ],
+    costCalcs:[],
+    inventory:{
+      threads:[{id:uid('inv'), name:'Polyester Red', brand:'Coats', qty:42, unit:'cones', min:10},{id:uid('inv'), name:'Polyester Black', brand:'Coats', qty:6, unit:'cones', min:10}],
+      needles:[{id:uid('inv'), name:'DBx1 #75', brand:'Organ', qty:150, unit:'pcs', min:50}],
+      backing:[{id:uid('inv'), name:'Cutaway Backing', brand:'Generic', qty:20, unit:'rolls', min:5}],
+      fabric:[{id:uid('inv'), name:'Cotton Twill', brand:'-', qty:80, unit:'meters', min:20}],
+      accessories:[{id:uid('inv'), name:'Wooden Frame 20x20', brand:'-', qty:35, unit:'pcs', min:10},{id:uid('inv'), name:'Bobbins', brand:'-', qty:200, unit:'pcs', min:40},{id:uid('inv'), name:'Scissors', brand:'-', qty:12, unit:'pcs', min:4},{id:uid('inv'), name:'Machine Oil', brand:'-', qty:5, unit:'liters', min:2}],
+    },
+    qc:[],
+    income:[],
+    expenses:[
+      {id:uid('ex'), date:todayStr(), category:'Electricity', amount:8500, note:'Monthly bill', photo:''},
+    ],
+    notifications:[],
+  };
+  saveDB();
+}
+
+if(!loadDB()){ seedDB(); } else { DB=loadDB(); if(!DB.company.lang) DB.company.lang='en'; }
+
+/* ---------- i18n (lightweight) ---------- */
+const I18N={
+  en:{dashboard:'Dashboard',customers:'Customers',orders:'Orders',designs:'Design Library',production:'Production',machines:'Machines',employees:'Employees',costcalc:'Cost Calculator',inventory:'Inventory',qc:'Quality Control',accounts:'Accounts',reports:'Reports',settings:'Settings'},
+  ur:{dashboard:'ڈیش بورڈ',customers:'کسٹمرز',orders:'آرڈرز',designs:'ڈیزائن لائبریری',production:'پروڈکشن',machines:'مشینیں',employees:'ملازمین',costcalc:'لاگت کیلکولیٹر',inventory:'انوینٹری',qc:'کوالٹی کنٹرول',accounts:'اکاؤنٹس',reports:'رپورٹس',settings:'سیٹنگز'}
+};
+function setLang(l){ DB.company.lang=l; saveDB(); document.getElementById('langEnBtn').classList.toggle('active',l==='en'); document.getElementById('langUrBtn').classList.toggle('active',l==='ur'); renderSidebar(); }
+
+/* ---------- toast ---------- */
+function toast(msg){ const w=document.getElementById('toastWrap'); const t=document.createElement('div'); t.className='toast'; t.textContent=msg; w.appendChild(t); setTimeout(()=>t.remove(),3000); }
+
+/* ---------- auth ---------- */
+function doLogin(){
+  const u=document.getElementById('loginUser').value.trim();
+  const p=document.getElementById('loginPass').value;
+  const found=DB.users.find(x=>x.username.toLowerCase()===u.toLowerCase() && x.password===p);
+  if(!found){ document.getElementById('loginErr').textContent='Invalid username or password.'; return; }
+  DB.session.userId=found.id; saveDB();
+  document.getElementById('loginErr').textContent='';
+  enterApp();
+}
+function doLogout(){ DB.session.userId=null; saveDB(); document.getElementById('app').style.display='none'; document.getElementById('loginScreen').style.display='flex'; document.getElementById('loginUser').value=''; document.getElementById('loginPass').value=''; }
+function currentUser(){ return DB.users.find(u=>u.id===DB.session.userId); }
+
+/* ---------- role-based nav ---------- */
+const NAV=[
+  {key:'dashboard', icon:'🏠', roles:['owner','manager','accountant','operator']},
+  {key:'customers', icon:'👥', roles:['owner','manager','accountant']},
+  {key:'orders', icon:'📦', roles:['owner','manager','operator']},
+  {key:'designs', icon:'🧵', roles:['owner','manager','operator']},
+  {key:'production', icon:'🏭', roles:['owner','manager','operator']},
+  {key:'machines', icon:'⚙️', roles:['owner','manager','operator']},
+  {key:'employees', icon:'👨‍🏭', roles:['owner','manager']},
+  {key:'costcalc', icon:'💰', roles:['owner','manager']},
+  {key:'inventory', icon:'📦', roles:['owner','manager','operator']},
+  {key:'qc', icon:'✅', roles:['owner','manager','operator']},
+  {key:'accounts', icon:'💵', roles:['owner','accountant']},
+  {key:'reports', icon:'📊', roles:['owner','manager','accountant']},
+  {key:'settings', icon:'⚙️', roles:['owner']},
+];
+let currentPage='dashboard';
+
+function renderSidebar(){
+  const u=currentUser(); if(!u) return;
+  const lang=DB.company.lang||'en';
+  const nav=document.getElementById('sideNav');
+  nav.innerHTML=NAV.filter(n=>n.roles.includes(u.role)).map(n=>
+    `<div class="nav-item ${n.key===currentPage?'active':''}" onclick="showPage('${n.key}')"><span class="ic">${n.icon}</span><span>${I18N[lang][n.key]}</span></div>`
+  ).join('');
+  document.getElementById('userAvatar').textContent=u.name.slice(0,1).toUpperCase();
+  document.getElementById('userNameTag').textContent=u.name;
+  document.getElementById('userRoleTag').textContent=u.role;
+}
+
+function toggleSidebar(open){
+  document.getElementById('sidebar').classList.toggle('open',open);
+  document.getElementById('mobileOverlay').classList.toggle('show',open);
+}
+
+const PAGE_TITLES={dashboard:'Dashboard',customers:'Customers',orders:'Orders',designs:'Design Library',production:'Production',machines:'Machines',employees:'Employees',costcalc:'Cost Calculator',inventory:'Inventory',qc:'Quality Control',accounts:'Accounts',reports:'Reports',settings:'Settings'};
+
+function showPage(key){
+  const u=currentUser();
+  const navItem=NAV.find(n=>n.key===key);
+  if(navItem && !navItem.roles.includes(u.role)){ toast("You don't have access to this section."); return; }
+  currentPage=key;
+  document.getElementById('pageTitle').textContent=PAGE_TITLES[key];
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  let pg=document.getElementById('page-'+key);
+  if(!pg){ pg=document.createElement('div'); pg.id='page-'+key; pg.className='page'; document.getElementById('content').appendChild(pg); }
+  pg.classList.add('active');
+  RENDERERS[key] && RENDERERS[key](pg);
+  renderSidebar();
+  toggleSidebar(false);
+}
+
+function enterApp(){
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('app').style.display='block';
+  document.getElementById('langEnBtn').classList.toggle('active',(DB.company.lang||'en')==='en');
+  document.getElementById('langUrBtn').classList.toggle('active',DB.company.lang==='ur');
+  showPage('dashboard');
+}
+
+/* ---------- generic modal form builder ----------
+   fields: [{key,label,type:'text|number|date|select|textarea|file|checkbox',options:[],required,step,placeholder}]
+------------------------------------------------------ */
+function openModal(title, fields, initial, onSave, opts){
+  opts=opts||{};
+  const bg=document.getElementById('modalBg'); const box=document.getElementById('modalBox');
+  initial=initial||{};
+  box.innerHTML=`
+    <div class="modal-head"><h3>${esc(title)}</h3><button class="icon-btn" onclick="closeModal()">✕</button></div>
+    <div class="modal-body"><div class="form-grid" id="modalFields"></div></div>
+    <div class="modal-foot">
+      ${opts.extraFootHtml||''}
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="modalSaveBtn">${opts.saveLabel||'Save'}</button>
+    </div>`;
+  const wrap=document.getElementById('modalFields');
+  fields.forEach(f=>{
+    const val = initial[f.key]!==undefined?initial[f.key]:(f.default!==undefined?f.default:'');
+    const div=document.createElement('div'); div.className='field'+(f.full?' full':'');
+    let inner=`<label>${esc(f.label)}${f.required?' *':''}</label>`;
+    if(f.type==='select'){
+      inner+=`<select data-k="${f.key}">${f.options.map(o=>{const ov=typeof o==='object'?o.value:o; const ol=typeof o==='object'?o.label:o; return `<option value="${esc(ov)}" ${String(val)===String(ov)?'selected':''}>${esc(ol)}</option>`;}).join('')}</select>`;
+    } else if(f.type==='textarea'){
+      inner+=`<textarea data-k="${f.key}" rows="3" placeholder="${esc(f.placeholder||'')}">${esc(val)}</textarea>`;
+    } else if(f.type==='file'){
+      inner+=`<input type="file" data-k="${f.key}" accept="image/*" onchange="handleFileInput(event,'${f.key}')">`;
+      inner+=`<img class="file-preview" id="preview_${f.key}" src="${val||''}" style="display:${val?'block':'none'}">`;
+      inner+=`<input type="hidden" data-k="${f.key}" id="hidden_${f.key}" value="${esc(val)}">`;
+    } else if(f.type==='checkbox'){
+      inner=`<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink);text-transform:none;font-weight:500;"><input type="checkbox" data-k="${f.key}" ${val?'checked':''} style="width:auto"> ${esc(f.label)}</label>`;
+    } else {
+      inner+=`<input type="${f.type||'text'}" data-k="${f.key}" step="${f.step||'any'}" placeholder="${esc(f.placeholder||'')}" value="${esc(val)}">`;
+    }
+    div.innerHTML=inner;
+    wrap.appendChild(div);
+  });
+  bg.classList.add('show');
+  document.getElementById('modalSaveBtn').onclick=()=>{
+    const out={};
+    fields.forEach(f=>{
+      let el;
+      if(f.type==='file'){ out[f.key]=document.getElementById('hidden_'+f.key).value; return; }
+      el=wrap.querySelector(`[data-k="${f.key}"]`+(f.type==='checkbox'?'':':not([type=hidden])'));
+      if(!el) return;
+      if(f.type==='checkbox'){ out[f.key]=el.checked; }
+      else if(f.type==='number'){ out[f.key]=el.value===''?0:Number(el.value); }
+      else { out[f.key]=el.value; }
+    });
+    // required validation
+    for(const f of fields){ if(f.required && !out[f.key] && out[f.key]!==0){ toast('Please fill: '+f.label); return; } }
+    onSave(out);
+    closeModal();
+  };
+}
+function closeModal(){ document.getElementById('modalBg').classList.remove('show'); }
+function handleFileInput(ev,key){
+  const file=ev.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    document.getElementById('hidden_'+key).value=reader.result;
+    const pv=document.getElementById('preview_'+key); pv.src=reader.result; pv.style.display='block';
+  };
+  reader.readAsDataURL(file);
+}
+
+/* ---------- generic table renderer ----------
+   columns:[{key,label,render:(row)=>html, num:true}]
+------------------------------------------------------ */
+function renderTable(containerEl, columns, rows, opts){
+  opts=opts||{};
+  if(!rows.length){
+    containerEl.innerHTML=`<div class="card pad" style="text-align:center;color:var(--slate);padding:36px;">${opts.emptyMsg||'No records yet. Click “+ Add” to create one.'}</div>`;
+    return;
+  }
+  let html=`<div class="card table-wrap"><table class="data"><thead><tr>${columns.map(c=>`<th>${esc(c.label)}</th>`).join('')}${opts.actions?'<th>Actions</th>':''}</tr></thead><tbody>`;
+  rows.forEach(r=>{
+    html+=`<tr>${columns.map(c=>`<td class="${c.num?'num':''}">${c.render?c.render(r):esc(r[c.key])}</td>`).join('')}`;
+    if(opts.actions) html+=`<td>${opts.actions(r)}</td>`;
+    html+='</tr>';
+  });
+  html+='</tbody></table></div>';
+  containerEl.innerHTML=html;
+}
+
+function badge(text,color){ return `<span class="badge ${color}">${esc(text)}</span>`; }
+function statusColor(s){
+  s=(s||'').toLowerCase();
+  if(['completed','approved','running','paid','good','excellent','in stock'].includes(s)) return 'teal';
+  if(['pending','idle','partial','average'].includes(s)) return 'amber';
+  if(['cancelled','maintenance','overdue','rejected','rework required','low stock','out of stock','breakdown'].includes(s)) return 'coral';
+  return 'slate';
+}
+
+/* ---------- global search across modules ---------- */
+function globalSearch(q){
+  q=q.trim().toLowerCase(); if(!q) return;
+  const hits=[];
+  DB.customers.forEach(c=>{ if((c.name+c.company+c.mobile).toLowerCase().includes(q)) hits.push('Customer: '+c.name); });
+  DB.orders.forEach(o=>{ if((o.orderNo+'').toLowerCase().includes(q)) hits.push('Order: '+o.orderNo); });
+  DB.designs.forEach(d=>{ if(d.name.toLowerCase().includes(q)) hits.push('Design: '+d.name); });
+  if(hits.length){ /* soft feedback only */ }
+}
+
+const RENDERERS={}; // filled by module files below
+
+/* keep focus+cursor in a search box across a full page re-render */
+function liveSearch(inputId, setter, value, pageKey){
+  setter(value);
+  showPage(pageKey);
+  requestAnimationFrame(()=>{
+    const el=document.getElementById(inputId);
+    if(el){ el.focus(); const p=el.value.length; el.setSelectionRange(p,p); }
+  });
+}
+
+/* ============================== DASHBOARD ============================== */
+RENDERERS.dashboard=function(el){
+  const orders=DB.orders;
+  const totalOrders=orders.length;
+  const running=orders.filter(o=>o.status==='Running').length;
+  const completed=orders.filter(o=>o.status==='Completed').length;
+  const pending=orders.filter(o=>o.status==='Pending').length;
+  const pendingDeliveries=orders.filter(o=>o.status!=='Completed' && o.deliveryDate && o.deliveryDate<=todayStr()).length;
+  const todayProd=DB.production.filter(p=>p.date===todayStr()).reduce((s,p)=>s+(Number(p.completed)||0),0);
+  const monthKey=todayStr().slice(0,7);
+  const monthProd=DB.production.filter(p=>(p.date||'').startsWith(monthKey)).reduce((s,p)=>s+(Number(p.completed)||0),0);
+  const totalRevenue=DB.bills.reduce((s,b)=>s+(Number(b.total)||0),0)+DB.income.reduce((s,i)=>s+(Number(i.amount)||0),0);
+  const todayExpenses=DB.expenses.filter(e=>e.date===todayStr()).reduce((s,e)=>s+(Number(e.amount)||0),0);
+  const todayIncome=DB.bills.filter(b=>b.date===todayStr()).reduce((s,b)=>s+(Number(b.received)||0),0)+DB.income.filter(i=>i.date===todayStr()).reduce((s,i)=>s+(Number(i.amount)||0),0);
+  const todayProfit=todayIncome-todayExpenses;
+  const pendingPayments=DB.bills.reduce((s,b)=>s+(Number(b.remaining)||0),0);
+  const lowStock=[];
+  Object.keys(DB.inventory).forEach(cat=>DB.inventory[cat].forEach(it=>{ if(Number(it.qty)<=Number(it.min)) lowStock.push({...it,cat}); }));
+
+  el.innerHTML=`
+  <div class="page-head"><div><h2>Factory Overview</h2><div class="sub">Live snapshot — ${fmtDate(todayStr())}</div></div>
+    <div class="row-actions"><button class="btn btn-primary" onclick="showPage('orders');setTimeout(()=>openOrderModal(),50)">+ New Order</button></div></div>
+
+  <div class="stat-grid">
+    <div class="stat-card teal"><i class="bar"></i><div class="lbl">Total Orders</div><div class="val">${totalOrders}</div></div>
+    <div class="stat-card teal"><i class="bar"></i><div class="lbl">Running Orders</div><div class="val">${running}</div></div>
+    <div class="stat-card teal"><i class="bar"></i><div class="lbl">Completed Orders</div><div class="val">${completed}</div></div>
+    <div class="stat-card amber"><i class="bar"></i><div class="lbl">Pending Orders</div><div class="val">${pending}</div></div>
+    <div class="stat-card coral"><i class="bar"></i><div class="lbl">Pending Deliveries</div><div class="val">${pendingDeliveries}</div></div>
+    <div class="stat-card slate"><i class="bar"></i><div class="lbl">Today's Production</div><div class="val">${todayProd}</div></div>
+    <div class="stat-card slate"><i class="bar"></i><div class="lbl">Monthly Production</div><div class="val">${monthProd}</div></div>
+    <div class="stat-card teal"><i class="bar"></i><div class="lbl">Total Revenue</div><div class="val">${money(totalRevenue)}</div></div>
+    <div class="stat-card ${todayProfit>=0?'teal':'coral'}"><i class="bar"></i><div class="lbl">Today's Profit</div><div class="val">${money(todayProfit)}</div></div>
+    <div class="stat-card coral"><i class="bar"></i><div class="lbl">Today's Expenses</div><div class="val">${money(todayExpenses)}</div></div>
+    <div class="stat-card amber"><i class="bar"></i><div class="lbl">Pending Payments</div><div class="val">${money(pendingPayments)}</div></div>
+    <div class="stat-card ${lowStock.length?'coral':'slate'}"><i class="bar"></i><div class="lbl">Low Stock Alerts</div><div class="val">${lowStock.length}</div></div>
+  </div>
+
+  <div class="dash-grid">
+    <div>
+      <div class="section-title">🏭 Machine Status</div>
+      <div class="card pad" style="margin-bottom:16px;">
+        ${DB.machines.length? DB.machines.map(m=>`<div class="kv"><span class="k">${esc(m.name)} <small style="color:var(--slate)">(${esc(m.number)})</small></span><span class="v">${badge(m.status,statusColor(m.status))}</span></div>`).join('') : '<div style="color:var(--slate);font-size:13px;">No machines added yet.</div>'}
+      </div>
+      <div class="section-title">📦 Recent Orders</div>
+      <div class="card table-wrap">
+        <table class="data"><thead><tr><th>Order#</th><th>Customer</th><th>Delivery</th><th>Status</th></tr></thead><tbody>
+        ${orders.slice(-6).reverse().map(o=>{const c=DB.customers.find(c=>c.id===o.customerId);return `<tr><td>${esc(o.orderNo)}</td><td>${esc(c?c.name:'—')}</td><td>${fmtDate(o.deliveryDate)}</td><td>${badge(o.status,statusColor(o.status))}</td></tr>`;}).join('') || '<tr class="empty-row"><td colspan="4">No orders yet.</td></tr>'}
+        </tbody></table>
+      </div>
+    </div>
+    <div>
+      <div class="section-title">⚠️ Low Stock Alerts</div>
+      <div class="card pad" style="margin-bottom:16px;">
+        ${lowStock.length? lowStock.map(it=>`<div class="kv"><span class="k">${esc(it.name)} <small>(${esc(it.cat)})</small></span><span class="v" style="color:var(--coral)">${it.qty} ${esc(it.unit)}</span></div>`).join('') : '<div style="color:var(--slate);font-size:13px;">Stock levels look healthy.</div>'}
+      </div>
+      <div class="section-title">💵 Pending Customer Payments</div>
+      <div class="card pad">
+        ${(()=>{
+          const byCust={};
+          DB.bills.forEach(b=>{ if(Number(b.remaining)>0){ byCust[b.customerId]=(byCust[b.customerId]||0)+Number(b.remaining); } });
+          const keys=Object.keys(byCust);
+          if(!keys.length) return '<div style="color:var(--slate);font-size:13px;">No pending balances.</div>';
+          return keys.map(cid=>{const c=DB.customers.find(x=>x.id===cid); return `<div class="kv"><span class="k">${esc(c?c.name:'Unknown')}</span><span class="v" style="color:var(--coral)">${money(byCust[cid])}</span></div>`;}).join('');
+        })()}
+      </div>
+    </div>
+  </div>`;
+};
+
+/* ============================== CUSTOMERS ============================== */
+let custSearch='', custView=null; // custView = customer id for profile drilldown
+
+const CUSTOMER_FIELDS=[
+  {key:'name',label:'Customer Name',required:true},
+  {key:'company',label:'Company Name'},
+  {key:'mobile',label:'Mobile Number',required:true},
+  {key:'whatsapp',label:'WhatsApp Number'},
+  {key:'email',label:'Email',type:'email'},
+  {key:'type',label:'Customer Type',type:'select',options:['Regular','Wholesale']},
+  {key:'address',label:'Address',type:'textarea',full:true},
+];
+
+RENDERERS.customers=function(el){
+  if(custView){ renderCustomerProfile(el, custView); return; }
+  el.innerHTML=`
+  <div class="page-head"><div><h2>Customers</h2><div class="sub">${DB.customers.length} customers on file</div></div>
+    <div class="row-actions">
+      <button class="btn btn-outline" onclick="openBillModal()">🧾 New Bill / Quick Sale</button>
+      <button class="btn btn-primary" onclick="openCustomerModal()">+ Add Customer</button>
+    </div></div>
+  <div class="search-bar"><input id="custSearchInput" placeholder="Search by name, company, mobile…" oninput="liveSearch('custSearchInput', v=>custSearch=v, this.value, 'customers')" value="${esc(custSearch)}"></div>
+  <div id="custTableWrap"></div>`;
+  const q=custSearch.toLowerCase();
+  const rows=DB.customers.filter(c=>!q || (c.name+c.company+c.mobile).toLowerCase().includes(q));
+  renderTable(document.getElementById('custTableWrap'), [
+    {key:'name',label:'Name',render:c=>`<b>${esc(c.name)}</b>`},
+    {key:'company',label:'Company'},
+    {key:'mobile',label:'Mobile'},
+    {key:'type',label:'Type',render:c=>badge(c.type,c.type==='Wholesale'?'teal':'slate')},
+    {key:'balance',label:'Balance',num:true,render:c=>{const bal=custBalance(c.id); return `<span style="color:${bal>0?'var(--coral)':'var(--slate)'}">${money(bal)}</span>`;}},
+  ], rows, {actions:c=>`
+    <button class="icon-btn" title="Profile" onclick="custView='${c.id}';showPage('customers')">👁</button>
+    <button class="icon-btn" title="Edit" onclick="openCustomerModal('${c.id}')">✎</button>
+    <button class="icon-btn danger" title="Delete" onclick="deleteCustomer('${c.id}')">🗑</button>`});
+};
+
+function custBalance(cid){ return DB.bills.filter(b=>b.customerId===cid).reduce((s,b)=>s+(Number(b.remaining)||0),0); }
+
+function openCustomerModal(id){
+  const initial = id ? DB.customers.find(c=>c.id===id) : {type:'Regular'};
+  openModal(id?'Edit Customer':'Add Customer', CUSTOMER_FIELDS, initial, (data)=>{
+    if(id){ Object.assign(initial,data); toast('Customer updated'); }
+    else { data.id=uid('c'); data.createdAt=nowISO(); DB.customers.push(data); toast('Customer added'); }
+    saveDB(); showPage('customers');
+  });
+}
+function deleteCustomer(id){
+  if(!confirm('Delete this customer? This cannot be undone.')) return;
+  DB.customers=DB.customers.filter(c=>c.id!==id); saveDB(); showPage('customers');
+}
+
+function renderCustomerProfile(el, cid){
+  const c=DB.customers.find(x=>x.id===cid);
+  if(!c){ custView=null; showPage('customers'); return; }
+  const orders=DB.orders.filter(o=>o.customerId===cid);
+  const bills=DB.bills.filter(b=>b.customerId===cid);
+  const totalPaid=bills.reduce((s,b)=>s+(Number(b.received)||0),0);
+  const totalBilled=bills.reduce((s,b)=>s+(Number(b.total)||0),0);
+  const remaining=bills.reduce((s,b)=>s+(Number(b.remaining)||0),0);
+  el.innerHTML=`
+  <div class="page-head"><div><button class="btn btn-ghost btn-sm" onclick="custView=null;showPage('customers')">← Back to Customers</button>
+    <h2 style="margin-top:6px;">${esc(c.name)}</h2><div class="sub">${esc(c.company||'')} ${c.company?'·':''} ${esc(c.mobile)}</div></div>
+    <div class="row-actions"><button class="btn btn-outline" onclick="openBillModal(null,'${c.id}')">🧾 New Bill</button><button class="btn btn-primary" onclick="openCustomerModal('${c.id}')">✎ Edit</button></div></div>
+
+  <div class="stat-grid">
+    <div class="stat-card teal"><i class="bar"></i><div class="lbl">Total Orders</div><div class="val">${orders.length}</div></div>
+    <div class="stat-card teal"><i class="bar"></i><div class="lbl">Total Billed</div><div class="val">${money(totalBilled)}</div></div>
+    <div class="stat-card teal"><i class="bar"></i><div class="lbl">Total Paid</div><div class="val">${money(totalPaid)}</div></div>
+    <div class="stat-card ${remaining>0?'coral':'slate'}"><i class="bar"></i><div class="lbl">Remaining Balance</div><div class="val">${money(remaining)}</div></div>
+  </div>
+
+  <div class="section-title">📦 Order History</div>
+  <div id="custOrdersWrap" style="margin-bottom:18px;"></div>
+  <div class="section-title">🧾 Payment / Bill History</div>
+  <div id="custBillsWrap"></div>`;
+
+  renderTable(document.getElementById('custOrdersWrap'), [
+    {key:'orderNo',label:'Order#'},{key:'deliveryDate',label:'Delivery',render:o=>fmtDate(o.deliveryDate)},
+    {key:'qty',label:'Qty',num:true},{key:'status',label:'Status',render:o=>badge(o.status,statusColor(o.status))}
+  ], orders, {actions:o=>`<button class="icon-btn" onclick="showPage('orders');setTimeout(()=>openOrderModal('${o.id}'),50)">✎</button>`});
+
+  renderTable(document.getElementById('custBillsWrap'), [
+    {key:'billNo',label:'Bill#'},{key:'date',label:'Date',render:b=>fmtDate(b.date)},{key:'designName',label:'Design'},
+    {key:'total',label:'Total',num:true,render:b=>money(b.total)},
+    {key:'received',label:'Received',num:true,render:b=>money(b.received)},
+    {key:'remaining',label:'Balance',num:true,render:b=>`<span style="color:${b.remaining>0?'var(--coral)':'inherit'}">${money(b.remaining)}</span>`},
+  ], bills, {actions:b=>`<button class="icon-btn" onclick="printInvoice('${b.id}')">🖨</button><button class="icon-btn" onclick="whatsappInvoice('${b.id}')">💬</button>`});
+}
+
+/* ------------------- BILL / QUICK SALE ------------------- */
+function openBillModal(id, presetCustomerId){
+  const initial = id ? DB.bills.find(b=>b.id===id) : {date:todayStr(), customerId:presetCustomerId||'', qty:1, price:0, discount:0, received:0, paymentMethod:'Cash'};
+  const fields=[
+    {key:'customerId',label:'Customer',type:'select',required:true,options:DB.customers.map(c=>({value:c.id,label:c.name}))},
+    {key:'date',label:'Date',type:'date',required:true},
+    {key:'designName',label:'Design Name',required:true},
+    {key:'quantity',label:'Quantity',type:'number',required:true,default:1},
+    {key:'stitchCount',label:'Stitch Count',type:'number'},
+    {key:'price',label:'Price (per pc)',type:'number',required:true},
+    {key:'discount',label:'Discount',type:'number'},
+    {key:'received',label:'Received Amount',type:'number'},
+    {key:'paymentMethod',label:'Payment Method',type:'select',options:['Cash','Bank Transfer','JazzCash/EasyPaisa','Cheque','Credit']},
+    {key:'designPhoto',label:'Design Photo',type:'file',full:true},
+    {key:'billPhoto',label:'Bill Photo',type:'file',full:true},
+  ];
+  if(!id){ initial.quantity=1; }
+  openModal(id?'Edit Bill':'New Bill / Quick Sale', fields, {...initial, quantity: initial.quantity||initial.qty||1}, (data)=>{
+    const qty=Number(data.quantity)||1, price=Number(data.price)||0, disc=Number(data.discount)||0;
+    const total=Math.max(0, qty*price - disc);
+    const received=Number(data.received)||0;
+    const remaining=Math.max(0,total-received);
+    if(id){
+      Object.assign(initial, data, {qty, total, remaining});
+      toast('Bill updated');
+    } else {
+      const billNo=DB.company.invoicePrefix+DB.company.nextInvoiceNo; DB.company.nextInvoiceNo++;
+      DB.bills.push({id:uid('b'), billNo, ...data, qty, total, remaining});
+      toast('Bill created: '+billNo);
+    }
+    saveDB();
+    if(currentPage==='customers') showPage('customers'); else RENDERERS.dashboard && showPage(currentPage);
+  }, {saveLabel:'Save Bill'});
+}
+
+function printInvoice(billId){
+  const b=DB.bills.find(x=>x.id===billId); if(!b) return;
+  const c=DB.customers.find(x=>x.id===b.customerId);
+  const co=DB.company;
+  const html=`
+  <div style="font-family:Arial,sans-serif;padding:30px;max-width:640px;margin:auto;color:#1b1f23;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #1f6f5c;padding-bottom:14px;margin-bottom:18px;">
+      <div><h1 style="margin:0;font-size:22px;">${esc(co.name)}</h1><div style="color:#5b6472;font-size:12px;">${esc(co.address)}<br>${esc(co.phone)} · ${esc(co.email)}</div></div>
+      <div style="text-align:right;"><h2 style="margin:0;color:#1f6f5c;">INVOICE</h2><div style="font-size:13px;">#${esc(b.billNo)}</div><div style="font-size:12px;color:#5b6472;">${fmtDate(b.date)}</div></div>
+    </div>
+    <div style="margin-bottom:16px;font-size:13px;"><b>Bill To:</b> ${esc(c?c.name:'—')}<br>${esc(c?c.mobile:'')}<br>${esc(c?c.address:'')}</div>
+    <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px;">
+      <thead><tr style="background:#f6f5f1;"><th style="text-align:left;padding:8px;border:1px solid #e4e1d8;">Design</th><th style="text-align:right;padding:8px;border:1px solid #e4e1d8;">Qty</th><th style="text-align:right;padding:8px;border:1px solid #e4e1d8;">Stitch Count</th><th style="text-align:right;padding:8px;border:1px solid #e4e1d8;">Price</th></tr></thead>
+      <tbody><tr><td style="padding:8px;border:1px solid #e4e1d8;">${esc(b.designName)}</td><td style="text-align:right;padding:8px;border:1px solid #e4e1d8;">${esc(b.qty)}</td><td style="text-align:right;padding:8px;border:1px solid #e4e1d8;">${esc(b.stitchCount||'-')}</td><td style="text-align:right;padding:8px;border:1px solid #e4e1d8;">${money(b.price)}</td></tr></tbody>
+    </table>
+    <div style="margin-left:auto;width:240px;font-size:13px;">
+      <div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Discount</span><span>${money(b.discount)}</span></div>
+      <div style="display:flex;justify-content:space-between;padding:4px 0;font-weight:700;border-top:1px solid #e4e1d8;"><span>Total</span><span>${money(b.total)}</span></div>
+      <div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Received</span><span>${money(b.received)}</span></div>
+      <div style="display:flex;justify-content:space-between;padding:4px 0;font-weight:700;color:#c0473b;"><span>Balance Due</span><span>${money(b.remaining)}</span></div>
+    </div>
+    <div style="margin-top:30px;font-size:11px;color:#5b6472;text-align:center;">Thank you for your business — ${esc(co.name)}</div>
+  </div>`;
+  const area=document.getElementById('printArea'); area.innerHTML=html; area.style.display='block';
+  window.print();
+  setTimeout(()=>{ area.style.display='none'; },400);
+}
+
+function whatsappInvoice(billId){
+  const b=DB.bills.find(x=>x.id===billId); if(!b) return;
+  const c=DB.customers.find(x=>x.id===b.customerId);
+  const co=DB.company;
+  const text=`*${co.name}*\nInvoice #${b.billNo}\nDate: ${fmtDate(b.date)}\nDesign: ${b.designName}\nQty: ${b.qty}\nTotal: ${money(b.total)}\nReceived: ${money(b.received)}\nBalance Due: ${money(b.remaining)}\n\nThank you for your business!`;
+  let phone=(c&&c.whatsapp)||(c&&c.mobile)||'';
+  phone=phone.replace(/[^0-9]/g,'');
+  if(phone.startsWith('0')) phone=(co.whatsappCountryCode||'92')+phone.slice(1);
+  const url=`https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+  window.open(url,'_blank');
+}
+
+/* ============================== ORDERS ============================== */
+let orderFilter='All', orderSearch='';
+RENDERERS.orders=function(el){
+  el.innerHTML=`
+  <div class="page-head"><div><h2>Orders</h2><div class="sub">${DB.orders.length} total orders</div></div>
+    <div class="row-actions"><button class="btn btn-primary" onclick="openOrderModal()">+ New Order</button></div></div>
+  <div class="search-bar">
+    <input id="orderSearchInput" placeholder="Search order#, customer…" oninput="liveSearch('orderSearchInput', v=>orderSearch=v, this.value, 'orders')" value="${esc(orderSearch)}">
+    <select onchange="orderFilter=this.value;showPage('orders')">
+      ${['All','Pending','Running','Completed','Cancelled'].map(s=>`<option ${orderFilter===s?'selected':''}>${s}</option>`).join('')}
+    </select>
+  </div>
+  <div id="ordersTableWrap"></div>`;
+  const q=orderSearch.toLowerCase();
+  let rows=DB.orders.filter(o=>{
+    const c=DB.customers.find(c=>c.id===o.customerId);
+    const matchQ=!q || (o.orderNo+(c?c.name:'')).toLowerCase().includes(q);
+    const matchF=orderFilter==='All'||o.status===orderFilter;
+    return matchQ&&matchF;
+  }).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
+  renderTable(document.getElementById('ordersTableWrap'), [
+    {key:'orderNo',label:'Order#',render:o=>`<b>${esc(o.orderNo)}</b>`},
+    {key:'customer',label:'Customer',render:o=>{const c=DB.customers.find(c=>c.id===o.customerId);return esc(c?c.name:'—');}},
+    {key:'qty',label:'Qty',num:true},
+    {key:'machine',label:'Machine',render:o=>{const m=DB.machines.find(m=>m.id===o.machineId);return esc(m?m.name:'—');}},
+    {key:'priority',label:'Priority',render:o=>badge(o.priority,o.priority==='High'?'coral':o.priority==='Medium'?'amber':'slate')},
+    {key:'deliveryDate',label:'Delivery',render:o=>fmtDate(o.deliveryDate)},
+    {key:'status',label:'Status',render:o=>badge(o.status,statusColor(o.status))},
+  ], rows, {actions:o=>`<button class="icon-btn" onclick="openOrderModal('${o.id}')">✎</button><button class="icon-btn danger" onclick="deleteOrder('${o.id}')">🗑</button>`});
+};
+
+function openOrderModal(id){
+  const initial = id ? DB.orders.find(o=>o.id===id) : {status:'Pending', priority:'Medium', quantity:1};
+  if(!DB.customers.length){ toast('Add a customer first.'); return; }
+  const fields=[
+    {key:'customerId',label:'Customer',type:'select',required:true,options:DB.customers.map(c=>({value:c.id,label:c.name}))},
+    {key:'designId',label:'Design (optional)',type:'select',options:[{value:'',label:'— none —'}].concat(DB.designs.map(d=>({value:d.id,label:d.name})))},
+    {key:'quantity',label:'Quantity',type:'number',required:true,default:1},
+    {key:'fabric',label:'Fabric'},
+    {key:'threadColors',label:'Thread Colors'},
+    {key:'stitchCount',label:'Stitch Count',type:'number'},
+    {key:'size',label:'Size'},
+    {key:'priority',label:'Priority',type:'select',options:['Low','Medium','High']},
+    {key:'machineId',label:'Assign Machine',type:'select',options:[{value:'',label:'— unassigned —'}].concat(DB.machines.map(m=>({value:m.id,label:m.name})))},
+    {key:'operatorId',label:'Assign Operator',type:'select',options:[{value:'',label:'— unassigned —'}].concat(DB.employees.map(e=>({value:e.id,label:e.name})))},
+    {key:'deliveryDate',label:'Delivery Date',type:'date',required:true},
+    {key:'status',label:'Order Status',type:'select',options:['Pending','Running','Completed','Cancelled']},
+    {key:'designPicture',label:'Design Picture',type:'file',full:true},
+    {key:'notes',label:'Order Notes',type:'textarea',full:true},
+  ];
+  openModal(id?'Edit Order':'New Order', fields, initial, (data)=>{
+    if(id){ Object.assign(initial, data); toast('Order updated'); }
+    else {
+      const orderNo=DB.company.orderPrefix+DB.company.nextOrderNo; DB.company.nextOrderNo++;
+      DB.orders.push({id:uid('o'), orderNo, createdAt:nowISO(), ...data});
+      toast('Order created: '+orderNo);
+    }
+    saveDB(); showPage('orders');
+  }, {saveLabel:'Save Order'});
+}
+function deleteOrder(id){ if(!confirm('Delete this order?')) return; DB.orders=DB.orders.filter(o=>o.id!==id); saveDB(); showPage('orders'); }
+
+/* ============================== DESIGN LIBRARY ============================== */
+let designSearch='', designFavOnly=false;
+RENDERERS.designs=function(el){
+  el.innerHTML=`
+  <div class="page-head"><div><h2>Design Library</h2><div class="sub">${DB.designs.length} designs saved</div></div>
+    <div class="row-actions"><button class="btn btn-primary" onclick="openDesignModal()">+ Add Design</button></div></div>
+  <div class="search-bar">
+    <input id="designSearchInput" placeholder="Search design name or code…" oninput="liveSearch('designSearchInput', v=>designSearch=v, this.value, 'designs')" value="${esc(designSearch)}">
+    <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--slate);"><input type="checkbox" ${designFavOnly?'checked':''} onchange="designFavOnly=this.checked;showPage('designs')"> Favorites only</label>
+  </div>
+  <div id="designGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;"></div>`;
+  const q=designSearch.toLowerCase();
+  const rows=DB.designs.filter(d=>(!q||(d.name+d.code).toLowerCase().includes(q)) && (!designFavOnly||d.favorite));
+  const grid=document.getElementById('designGrid');
+  if(!rows.length){ grid.innerHTML=`<div class="card pad" style="grid-column:1/-1;text-align:center;color:var(--slate);padding:36px;">No designs found.</div>`; return; }
+  grid.innerHTML=rows.map(d=>`
+    <div class="card" style="overflow:hidden;">
+      <div style="height:120px;background:var(--paper);display:flex;align-items:center;justify-content:center;">
+        ${d.picture?`<img src="${d.picture}" style="width:100%;height:100%;object-fit:cover;">`:'<span style="font-size:34px;">🧵</span>'}
+      </div>
+      <div class="pad" style="padding:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:start;"><b style="font-size:13.5px;">${esc(d.name)}</b><span onclick="toggleFav('${d.id}')" style="cursor:pointer;color:${d.favorite?'var(--amber)':'var(--line)'};">★</span></div>
+        <div style="font-size:11.5px;color:var(--slate);margin:2px 0 8px;">${esc(d.code)} · ${esc(d.category||'—')}</div>
+        <div style="font-size:11.5px;color:var(--slate);">Stitches: ${esc(d.stitchCount||'-')} · Colors: ${esc(d.colorCount||'-')}</div>
+        <div style="display:flex;gap:6px;margin-top:10px;">
+          <button class="icon-btn" style="flex:1" onclick="openDesignModal('${d.id}')">✎ Edit</button>
+          <button class="icon-btn danger" onclick="deleteDesign('${d.id}')">🗑</button>
+        </div>
+      </div>
+    </div>`).join('');
+};
+function toggleFav(id){ const d=DB.designs.find(x=>x.id===id); d.favorite=!d.favorite; saveDB(); showPage('designs'); }
+function openDesignModal(id){
+  const initial=id?DB.designs.find(d=>d.id===id):{category:'',favorite:false};
+  const fields=[
+    {key:'name',label:'Design Name',required:true},
+    {key:'code',label:'Design Code'},
+    {key:'category',label:'Category'},
+    {key:'stitchCount',label:'Stitch Count',type:'number'},
+    {key:'colorCount',label:'Color Count',type:'number'},
+    {key:'size',label:'Size'},
+    {key:'picture',label:'Design Picture',type:'file',full:true},
+    {key:'dst',label:'DST File Name (ref)',full:true},
+    {key:'emb',label:'EMB File Name (ref)'},
+    {key:'pes',label:'PES File Name (ref)'},
+    {key:'favorite',label:'Mark as Favorite',type:'checkbox'},
+  ];
+  openModal(id?'Edit Design':'Add Design', fields, initial, (data)=>{
+    if(id){ Object.assign(initial,data); toast('Design updated'); }
+    else { data.id=uid('d'); DB.designs.push(data); toast('Design added'); }
+    saveDB(); showPage('designs');
+  });
+}
+function deleteDesign(id){ if(!confirm('Delete this design?')) return; DB.designs=DB.designs.filter(d=>d.id!==id); saveDB(); showPage('designs'); }
+
+/* ============================== PRODUCTION ============================== */
+RENDERERS.production=function(el){
+  el.innerHTML=`
+  <div class="page-head"><div><h2>Production</h2><div class="sub">Schedule, targets & live progress</div></div>
+    <div class="row-actions"><button class="btn btn-primary" onclick="openProductionModal()">+ Log Production</button></div></div>
+  <div id="prodTableWrap"></div>`;
+  const rows=DB.production.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  renderTable(document.getElementById('prodTableWrap'), [
+    {key:'date',label:'Date',render:p=>fmtDate(p.date)},
+    {key:'order',label:'Order#',render:p=>{const o=DB.orders.find(o=>o.id===p.orderId);return esc(o?o.orderNo:'—');}},
+    {key:'machine',label:'Machine',render:p=>{const m=DB.machines.find(m=>m.id===p.machineId);return esc(m?m.name:'—');}},
+    {key:'operator',label:'Operator',render:p=>{const e=DB.employees.find(e=>e.id===p.operatorId);return esc(e?e.name:'—');}},
+    {key:'shift',label:'Shift'},
+    {key:'progress',label:'Progress',render:p=>{const target=Number(p.dailyTarget)||1;const pct=Math.min(100,Math.round((Number(p.completed)||0)/target*100));return `<div style="width:120px;"><div class="progress"><i style="width:${pct}%"></i></div><small>${p.completed||0}/${p.dailyTarget||0} (${pct}%)</small></div>`;}},
+    {key:'status',label:'Status',render:p=>badge(p.status,statusColor(p.status))},
+  ], rows, {actions:p=>`<button class="icon-btn" onclick="openProductionModal('${p.id}')">✎</button><button class="icon-btn danger" onclick="deleteProd('${p.id}')">🗑</button>`});
+};
+function openProductionModal(id){
+  const initial=id?DB.production.find(p=>p.id===id):{date:todayStr(), status:'Running', shift:'Day'};
+  const fields=[
+    {key:'orderId',label:'Order',type:'select',options:[{value:'',label:'— none —'}].concat(DB.orders.map(o=>({value:o.id,label:o.orderNo})))},
+    {key:'date',label:'Date',type:'date',required:true},
+    {key:'machineId',label:'Machine',type:'select',options:DB.machines.map(m=>({value:m.id,label:m.name}))},
+    {key:'operatorId',label:'Operator',type:'select',options:DB.employees.map(e=>({value:e.id,label:e.name}))},
+    {key:'shift',label:'Shift',type:'select',options:['Day','Night']},
+    {key:'dailyTarget',label:'Daily Target (pcs)',type:'number'},
+    {key:'completed',label:'Completed Pieces',type:'number'},
+    {key:'productionTime',label:'Production Time (hrs)',type:'number'},
+    {key:'status',label:'Status',type:'select',options:['Running','Completed','Paused']},
+  ];
+  openModal(id?'Edit Production Log':'Log Production', fields, initial, (data)=>{
+    data.remaining=Math.max(0,(Number(data.dailyTarget)||0)-(Number(data.completed)||0));
+    if(id){ Object.assign(initial,data); toast('Updated'); } else { data.id=uid('p'); DB.production.push(data); toast('Production logged'); }
+    saveDB(); showPage('production');
+  });
+}
+function deleteProd(id){ if(!confirm('Delete this log?')) return; DB.production=DB.production.filter(p=>p.id!==id); saveDB(); showPage('production'); }
+
+/* ============================== MACHINES ============================== */
+RENDERERS.machines=function(el){
+  el.innerHTML=`
+  <div class="page-head"><div><h2>Machines</h2><div class="sub">${DB.machines.length} machines registered</div></div>
+    <div class="row-actions"><button class="btn btn-primary" onclick="openMachineModal()">+ Add Machine</button></div></div>
+  <div id="machTableWrap"></div>`;
+  renderTable(document.getElementById('machTableWrap'), [
+    {key:'name',label:'Machine',render:m=>`<b>${esc(m.name)}</b>`},
+    {key:'number',label:'Number'},{key:'brand',label:'Brand'},{key:'heads',label:'Heads',num:true},
+    {key:'runningHours',label:'Running Hrs',num:true},
+    {key:'serviceReminder',label:'Next Service',render:m=>fmtDate(m.serviceReminder)},
+    {key:'status',label:'Status',render:m=>badge(m.status,statusColor(m.status))},
+  ], DB.machines, {actions:m=>`<button class="icon-btn" onclick="openMachineModal('${m.id}')">✎</button><button class="icon-btn danger" onclick="deleteMachine('${m.id}')">🗑</button>`});
+};
+function openMachineModal(id){
+  const initial=id?DB.machines.find(m=>m.id===id):{status:'Running', heads:1, runningHours:0};
+  const fields=[
+    {key:'name',label:'Machine Name',required:true},{key:'number',label:'Machine Number',required:true},
+    {key:'brand',label:'Brand'},{key:'heads',label:'Head Count',type:'number'},
+    {key:'runningHours',label:'Running Hours',type:'number'},
+    {key:'serviceReminder',label:'Next Service Date',type:'date'},
+    {key:'status',label:'Machine Status',type:'select',options:['Running','Idle','Maintenance']},
+  ];
+  openModal(id?'Edit Machine':'Add Machine', fields, initial, (data)=>{
+    if(id){ Object.assign(initial,data); toast('Machine updated'); } else { data.id=uid('m'); data.maintenance=[]; data.breakdowns=[]; DB.machines.push(data); toast('Machine added'); }
+    saveDB(); showPage('machines');
+  });
+}
+function deleteMachine(id){ if(!confirm('Delete this machine?')) return; DB.machines=DB.machines.filter(m=>m.id!==id); saveDB(); showPage('machines'); }
+
+/* ============================== EMPLOYEES ============================== */
+RENDERERS.employees=function(el){
+  el.innerHTML=`
+  <div class="page-head"><div><h2>Employees</h2><div class="sub">${DB.employees.length} staff on record</div></div>
+    <div class="row-actions"><button class="btn btn-primary" onclick="openEmployeeModal()">+ Add Employee</button></div></div>
+  <div id="empTableWrap"></div>`;
+  renderTable(document.getElementById('empTableWrap'), [
+    {key:'name',label:'Name',render:e=>`<b>${esc(e.name)}</b>`},{key:'designation',label:'Designation'},
+    {key:'mobile',label:'Mobile'},{key:'salary',label:'Salary',num:true,render:e=>money(e.salary)},
+    {key:'performance',label:'Performance',render:e=>badge(e.performance||'—',statusColor(e.performance))},
+  ], DB.employees, {actions:e=>`<button class="icon-btn" onclick="markAttendance('${e.id}')" title="Mark today present">📅</button><button class="icon-btn" onclick="openEmployeeModal('${e.id}')">✎</button><button class="icon-btn danger" onclick="deleteEmployee('${e.id}')">🗑</button>`});
+};
+function markAttendance(id){ const e=DB.employees.find(x=>x.id===id); if(!e.attendance) e.attendance=[]; if(e.attendance.includes(todayStr())){ toast('Already marked present today'); return;} e.attendance.push(todayStr()); saveDB(); toast('Marked present for today'); }
+function openEmployeeModal(id){
+  const initial=id?DB.employees.find(e=>e.id===id):{performance:'Good'};
+  const fields=[
+    {key:'name',label:'Employee Name',required:true},{key:'cnic',label:'CNIC'},
+    {key:'mobile',label:'Mobile Number',required:true},{key:'designation',label:'Designation',required:true},
+    {key:'salary',label:'Salary',type:'number'},{key:'overtime',label:'Overtime (hrs)',type:'number'},
+    {key:'performance',label:'Performance',type:'select',options:['Excellent','Good','Average','Needs Improvement']},
+    {key:'address',label:'Address',type:'textarea',full:true},
+  ];
+  openModal(id?'Edit Employee':'Add Employee', fields, initial, (data)=>{
+    if(id){ Object.assign(initial,data); toast('Employee updated'); } else { data.id=uid('e'); data.attendance=[]; DB.employees.push(data); toast('Employee added'); }
+    saveDB(); showPage('employees');
+  });
+}
+function deleteEmployee(id){ if(!confirm('Delete this employee?')) return; DB.employees=DB.employees.filter(e=>e.id!==id); saveDB(); showPage('employees'); }
+
+/* ============================== COST CALCULATOR ============================== */
+RENDERERS.costcalc=function(el){
+  el.innerHTML=`
+  <div class="page-head"><div><h2>Cost Calculator</h2><div class="sub">Work out true cost & profit per order</div></div></div>
+  <div class="dash-grid">
+    <div class="card pad">
+      <div class="form-grid" id="ccForm">
+        ${[
+          ['name','Job / Design Name','text'],['stitchRate','Stitch Rate (per 1000 st.)','number'],['stitchCount','Stitch Count','number'],
+          ['threadCost','Thread Cost','number'],['needleCost','Needle Cost','number'],['backingCost','Backing Cost','number'],
+          ['fabricCost','Fabric Cost','number'],['electricityCost','Electricity Cost','number'],['laborCost','Labor Cost','number'],
+          ['miscCost','Miscellaneous Cost','number'],['sellingPrice','Selling Price','number']
+        ].map(([k,l,t])=>`<div class="field"><label>${l}</label><input id="cc_${k}" type="${t}" value="0" oninput="calcCost()"></div>`).join('')}
+      </div>
+      <button class="btn btn-primary" style="margin-top:10px;" onclick="saveCostCalc()">💾 Save Calculation</button>
+    </div>
+    <div class="card pad" style="height:fit-content;">
+      <div class="section-title">Result</div>
+      <div class="kv"><span class="k">Stitch Cost (auto)</span><span class="v" id="cc_stitchTotal">₨ 0</span></div>
+      <div class="kv"><span class="k">Total Cost</span><span class="v" id="cc_totalCost">₨ 0</span></div>
+      <div class="kv"><span class="k">Selling Price</span><span class="v" id="cc_sp">₨ 0</span></div>
+      <div class="kv"><span class="k">Profit</span><span class="v" id="cc_profit">₨ 0</span></div>
+      <div class="kv"><span class="k">Profit %</span><span class="v" id="cc_profitPct">0%</span></div>
+    </div>
+  </div>
+  <div class="section-title" style="margin-top:20px;">Saved Calculations</div>
+  <div id="ccSavedWrap"></div>`;
+  renderTable(document.getElementById('ccSavedWrap'), [
+    {key:'name',label:'Job'},{key:'totalCost',label:'Total Cost',num:true,render:c=>money(c.totalCost)},
+    {key:'sellingPrice',label:'Selling Price',num:true,render:c=>money(c.sellingPrice)},
+    {key:'profit',label:'Profit',num:true,render:c=>`<span style="color:${c.profit>=0?'var(--teal-d)':'var(--coral)'}">${money(c.profit)}</span>`},
+    {key:'profitPct',label:'Profit %',render:c=>c.profitPct+'%'},
+  ], DB.costCalcs.slice().reverse(), {actions:c=>`<button class="icon-btn danger" onclick="deleteCostCalc('${c.id}')">🗑</button>`});
+  calcCost();
+};
+function calcCost(){
+  const g=k=>Number(document.getElementById('cc_'+k)?.value)||0;
+  const stitchTotal=(g('stitchCount')/1000)*g('stitchRate');
+  const totalCost=stitchTotal+g('threadCost')+g('needleCost')+g('backingCost')+g('fabricCost')+g('electricityCost')+g('laborCost')+g('miscCost');
+  const sp=g('sellingPrice');
+  const profit=sp-totalCost;
+  const pct=sp>0?((profit/sp)*100).toFixed(1):'0.0';
+  document.getElementById('cc_stitchTotal').textContent=money(stitchTotal);
+  document.getElementById('cc_totalCost').textContent=money(totalCost);
+  document.getElementById('cc_sp').textContent=money(sp);
+  document.getElementById('cc_profit').textContent=money(profit);
+  document.getElementById('cc_profitPct').textContent=pct+'%';
+  document.getElementById('cc_profit').style.color=profit>=0?'var(--teal-d)':'var(--coral)';
+}
+function saveCostCalc(){
+  const g=k=>Number(document.getElementById('cc_'+k)?.value)||0;
+  const name=document.getElementById('cc_name').value||'Untitled Job';
+  const stitchTotal=(g('stitchCount')/1000)*g('stitchRate');
+  const totalCost=stitchTotal+g('threadCost')+g('needleCost')+g('backingCost')+g('fabricCost')+g('electricityCost')+g('laborCost')+g('miscCost');
+  const sp=g('sellingPrice'); const profit=sp-totalCost; const pct=sp>0?((profit/sp)*100).toFixed(1):'0.0';
+  DB.costCalcs.push({id:uid('cc'), name, stitchRate:g('stitchRate'), stitchCount:g('stitchCount'), threadCost:g('threadCost'), needleCost:g('needleCost'), backingCost:g('backingCost'), fabricCost:g('fabricCost'), electricityCost:g('electricityCost'), laborCost:g('laborCost'), miscCost:g('miscCost'), totalCost, sellingPrice:sp, profit, profitPct:pct});
+  saveDB(); toast('Calculation saved'); showPage('costcalc');
+}
+function deleteCostCalc(id){ DB.costCalcs=DB.costCalcs.filter(c=>c.id!==id); saveDB(); showPage('costcalc'); }
+
+/* ============================== INVENTORY ============================== */
+const INV_CATS=[['threads','🧵 Thread'],['needles','📍 Needles'],['backing','📄 Backing'],['fabric','🧶 Fabric'],['accessories','🧰 Accessories']];
+let invTab='threads';
+RENDERERS.inventory=function(el){
+  el.innerHTML=`
+  <div class="page-head"><div><h2>Inventory</h2><div class="sub">Track stock levels across all categories</div></div>
+    <div class="row-actions"><button class="btn btn-primary" onclick="openInvModal()">+ Add Item</button></div></div>
+  <div class="tabs">${INV_CATS.map(([k,l])=>`<div class="tab ${invTab===k?'active':''}" onclick="invTab='${k}';showPage('inventory')">${l}</div>`).join('')}</div>
+  <div id="invTableWrap"></div>`;
+  const rows=DB.inventory[invTab]||[];
+  renderTable(document.getElementById('invTableWrap'), [
+    {key:'name',label:'Item',render:i=>`<b>${esc(i.name)}</b>`},{key:'brand',label:'Brand'},
+    {key:'qty',label:'Quantity',num:true},{key:'min',label:'Min Stock',num:true},
+    {key:'status',label:'Status',render:i=>{const s=Number(i.qty)<=0?'Out of Stock':Number(i.qty)<=Number(i.min)?'Low Stock':'In Stock'; return badge(s,statusColor(s));}},
+  ], rows, {actions:i=>`<button class="icon-btn" onclick="openInvModal('${i.id}')">✎</button><button class="icon-btn danger" onclick="deleteInvItem('${i.id}')">🗑</button>`});
+};
+function openInvModal(id){
+  const initial=id?DB.inventory[invTab].find(i=>i.id===id):{unit:'pcs'};
+  const fields=[
+    {key:'name',label:'Item Name',required:true},{key:'brand',label:'Brand / Color'},
+    {key:'qty',label:'Quantity',type:'number',required:true},{key:'unit',label:'Unit',placeholder:'pcs / meters / cones'},
+    {key:'min',label:'Minimum Stock Level',type:'number'},
+  ];
+  openModal(id?'Edit Item':'Add Inventory Item', fields, initial, (data)=>{
+    if(id){ Object.assign(initial,data); toast('Item updated'); } else { data.id=uid('inv'); DB.inventory[invTab].push(data); toast('Item added'); }
+    saveDB(); showPage('inventory');
+  });
+}
+function deleteInvItem(id){ if(!confirm('Delete this item?')) return; DB.inventory[invTab]=DB.inventory[invTab].filter(i=>i.id!==id); saveDB(); showPage('inventory'); }
+
+/* ============================== QUALITY CONTROL ============================== */
+RENDERERS.qc=function(el){
+  el.innerHTML=`
+  <div class="page-head"><div><h2>Quality Control</h2><div class="sub">${DB.qc.length} inspections logged</div></div>
+    <div class="row-actions"><button class="btn btn-primary" onclick="openQCModal()">+ New Inspection</button></div></div>
+  <div id="qcTableWrap"></div>`;
+  renderTable(document.getElementById('qcTableWrap'), [
+    {key:'order',label:'Order#',render:q=>{const o=DB.orders.find(o=>o.id===q.orderId);return esc(o?o.orderNo:'—');}},
+    {key:'status',label:'QC Status',render:q=>badge(q.status,statusColor(q.status))},
+    {key:'defectType',label:'Defect Type'},{key:'rework',label:'Rework',render:q=>q.rework?badge('Rework Required','coral'):badge('None','teal')},
+    {key:'approvedBy',label:'Approved By'},
+  ], DB.qc, {actions:q=>`<button class="icon-btn" onclick="openQCModal('${q.id}')">✎</button><button class="icon-btn danger" onclick="deleteQC('${q.id}')">🗑</button>`});
+};
+function openQCModal(id){
+  const initial=id?DB.qc.find(q=>q.id===id):{status:'Pending'};
+  const fields=[
+    {key:'orderId',label:'Order',type:'select',options:DB.orders.map(o=>({value:o.id,label:o.orderNo}))},
+    {key:'status',label:'QC Status',type:'select',options:['Pending','Approved','Rejected']},
+    {key:'defectType',label:'Defect Type',placeholder:'Thread break, puckering, misalignment…'},
+    {key:'rework',label:'Rework Required',type:'checkbox'},
+    {key:'approvedBy',label:'Approved By'},
+    {key:'qcImage',label:'QC Image',type:'file',full:true},
+    {key:'notes',label:'QC Notes',type:'textarea',full:true},
+  ];
+  openModal(id?'Edit Inspection':'New QC Inspection', fields, initial, (data)=>{
+    if(id){ Object.assign(initial,data); toast('Inspection updated'); } else { data.id=uid('qc'); DB.qc.push(data); toast('Inspection logged'); }
+    saveDB(); showPage('qc');
+  });
+}
+function deleteQC(id){ if(!confirm('Delete this inspection?')) return; DB.qc=DB.qc.filter(q=>q.id!==id); saveDB(); showPage('qc'); }
+
+/* ============================== ACCOUNTS ============================== */
+let acctTab='expenses';
+const EXPENSE_CATS=['Salaries','Electricity','Rent','Diesel','Thread Purchase','Needles','Maintenance','Tea & Refreshments','Transport','Internet','Other'];
+RENDERERS.accounts=function(el){
+  const totalIncome=DB.bills.reduce((s,b)=>s+(Number(b.received)||0),0)+DB.income.reduce((s,i)=>s+(Number(i.amount)||0),0);
+  const totalExpense=DB.expenses.reduce((s,e)=>s+(Number(e.amount)||0),0);
+  el.innerHTML=`
+  <div class="page-head"><div><h2>Accounts</h2><div class="sub">Income, expenses & cash flow</div></div>
+    <div class="row-actions">
+      <button class="btn btn-outline" onclick="openIncomeModal()">+ Log Income</button>
+      <button class="btn btn-primary" onclick="openExpenseModal()">+ Log Expense</button>
+    </div></div>
+  <div class="stat-grid">
+    <div class="stat-card teal"><i class="bar"></i><div class="lbl">Total Income</div><div class="val">${money(totalIncome)}</div></div>
+    <div class="stat-card coral"><i class="bar"></i><div class="lbl">Total Expenses</div><div class="val">${money(totalExpense)}</div></div>
+    <div class="stat-card ${totalIncome-totalExpense>=0?'teal':'coral'}"><i class="bar"></i><div class="lbl">Net Profit</div><div class="val">${money(totalIncome-totalExpense)}</div></div>
+  </div>
+  <div class="tabs">
+    <div class="tab ${acctTab==='income'?'active':''}" onclick="acctTab='income';showPage('accounts')">Income</div>
+    <div class="tab ${acctTab==='expenses'?'active':''}" onclick="acctTab='expenses';showPage('accounts')">Expenses</div>
+  </div>
+  <div id="acctTableWrap"></div>`;
+  if(acctTab==='income'){
+    const rows=[...DB.bills.filter(b=>b.received>0).map(b=>({id:b.id,date:b.date,category:'Customer Payment',amount:b.received,note:'Bill '+b.billNo})),...DB.income].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+    renderTable(document.getElementById('acctTableWrap'), [
+      {key:'date',label:'Date',render:r=>fmtDate(r.date)},{key:'category',label:'Source'},{key:'note',label:'Note'},
+      {key:'amount',label:'Amount',num:true,render:r=>money(r.amount)},
+    ], rows, {emptyMsg:'No income logged yet.'});
+  } else {
+    renderTable(document.getElementById('acctTableWrap'), [
+      {key:'date',label:'Date',render:e=>fmtDate(e.date)},{key:'category',label:'Category'},{key:'note',label:'Note'},
+      {key:'amount',label:'Amount',num:true,render:e=>money(e.amount)},
+    ], DB.expenses.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')), {actions:e=>`<button class="icon-btn danger" onclick="deleteExpense('${e.id}')">🗑</button>`, emptyMsg:'No expenses logged yet.'});
+  }
+};
+function openIncomeModal(){
+  openModal('Log Income',[
+    {key:'date',label:'Date',type:'date',required:true,default:todayStr()},
+    {key:'category',label:'Source',type:'select',options:['Cash Sales','Bank Payment','Other']},
+    {key:'amount',label:'Amount',type:'number',required:true},
+    {key:'note',label:'Note',full:true},
+  ],{date:todayStr()},(data)=>{ data.id=uid('in'); DB.income.push(data); saveDB(); toast('Income logged'); showPage('accounts'); });
+}
+function openExpenseModal(){
+  openModal('Log Expense',[
+    {key:'date',label:'Date',type:'date',required:true,default:todayStr()},
+    {key:'category',label:'Category',type:'select',options:EXPENSE_CATS},
+    {key:'amount',label:'Amount',type:'number',required:true},
+    {key:'note',label:'Note'},
+    {key:'photo',label:'Expense Bill Photo',type:'file',full:true},
+  ],{date:todayStr()},(data)=>{ data.id=uid('ex'); DB.expenses.push(data); saveDB(); toast('Expense logged'); showPage('accounts'); });
+}
+function deleteExpense(id){ if(!confirm('Delete this expense?')) return; DB.expenses=DB.expenses.filter(e=>e.id!==id); saveDB(); showPage('accounts'); }
+
+/* ============================== REPORTS ============================== */
+RENDERERS.reports=function(el){
+  const monthKey=todayStr().slice(0,7);
+  const prodByDay={};
+  DB.production.forEach(p=>{ prodByDay[p.date]=(prodByDay[p.date]||0)+(Number(p.completed)||0); });
+  const salesByCustomer={};
+  DB.bills.forEach(b=>{ salesByCustomer[b.customerId]=(salesByCustomer[b.customerId]||0)+(Number(b.total)||0); });
+  const totalIncome=DB.bills.reduce((s,b)=>s+(Number(b.received)||0),0)+DB.income.reduce((s,i)=>s+(Number(i.amount)||0),0);
+  const totalExpense=DB.expenses.reduce((s,e)=>s+(Number(e.amount)||0),0);
+  const machEff=DB.machines.map(m=>{
+    const logs=DB.production.filter(p=>p.machineId===m.id);
+    const done=logs.reduce((s,p)=>s+(Number(p.completed)||0),0);
+    const target=logs.reduce((s,p)=>s+(Number(p.dailyTarget)||0),0);
+    return {name:m.name, pct: target? Math.round(done/target*100):0};
+  });
+  const opPerf=DB.employees.map(e=>{
+    const logs=DB.production.filter(p=>p.operatorId===e.id);
+    const done=logs.reduce((s,p)=>s+(Number(p.completed)||0),0);
+    return {name:e.name, done};
+  });
+
+  el.innerHTML=`
+  <div class="page-head"><div><h2>Reports</h2><div class="sub">Production, sales & performance summaries</div></div>
+    <div class="row-actions"><button class="btn btn-outline" onclick="window.print()">🖨 Print This Page</button></div></div>
+  <div class="dash-grid">
+    <div>
+      <div class="section-title">📈 Production by Day</div>
+      <div class="card pad" style="margin-bottom:16px;">
+        ${Object.keys(prodByDay).length? Object.keys(prodByDay).sort().slice(-10).map(d=>`<div class="kv"><span class="k">${fmtDate(d)}</span><span class="v">${prodByDay[d]} pcs</span></div>`).join('') : '<div style="color:var(--slate);font-size:13px;">No production data yet.</div>'}
+      </div>
+      <div class="section-title">👥 Sales by Customer</div>
+      <div class="card pad" style="margin-bottom:16px;">
+        ${Object.keys(salesByCustomer).length? Object.keys(salesByCustomer).map(cid=>{const c=DB.customers.find(x=>x.id===cid);return `<div class="kv"><span class="k">${esc(c?c.name:'—')}</span><span class="v">${money(salesByCustomer[cid])}</span></div>`;}).join('') : '<div style="color:var(--slate);font-size:13px;">No sales yet.</div>'}
+      </div>
+      <div class="section-title">⚙️ Machine Efficiency</div>
+      <div class="card pad">
+        ${machEff.map(m=>`<div class="kv"><span class="k">${esc(m.name)}</span><span class="v">${m.pct}%</span></div>`).join('') || '<div style="color:var(--slate);font-size:13px;">No machines.</div>'}
+      </div>
+    </div>
+    <div>
+      <div class="section-title">💰 Profit & Loss</div>
+      <div class="card pad" style="margin-bottom:16px;">
+        <div class="kv"><span class="k">Total Income</span><span class="v">${money(totalIncome)}</span></div>
+        <div class="kv"><span class="k">Total Expenses</span><span class="v">${money(totalExpense)}</span></div>
+        <div class="kv"><span class="k">Net Profit</span><span class="v" style="color:${totalIncome-totalExpense>=0?'var(--teal-d)':'var(--coral)'}">${money(totalIncome-totalExpense)}</span></div>
+      </div>
+      <div class="section-title">🧍 Operator Performance</div>
+      <div class="card pad" style="margin-bottom:16px;">
+        ${opPerf.length? opPerf.map(o=>`<div class="kv"><span class="k">${esc(o.name)}</span><span class="v">${o.done} pcs</span></div>`).join('') : '<div style="color:var(--slate);font-size:13px;">No employees.</div>'}
+      </div>
+      <div class="section-title">📦 Inventory Snapshot</div>
+      <div class="card pad">
+        ${INV_CATS.map(([k,l])=>`<div class="kv"><span class="k">${l}</span><span class="v">${DB.inventory[k].length} items</span></div>`).join('')}
+      </div>
+    </div>
+  </div>`;
+};
+
+/* ============================== SETTINGS ============================== */
+RENDERERS.settings=function(el){
+  const co=DB.company;
+  el.innerHTML=`
+  <div class="page-head"><div><h2>Settings</h2><div class="sub">Company profile, users & system preferences</div></div></div>
+  <div class="tabs">
+    <div class="tab active" data-tab="company" onclick="settingsTab(this)">Company Profile</div>
+    <div class="tab" data-tab="users" onclick="settingsTab(this)">User Management</div>
+    <div class="tab" data-tab="invoice" onclick="settingsTab(this)">Invoice & Currency</div>
+    <div class="tab" data-tab="backup" onclick="settingsTab(this)">Backup & Restore</div>
+  </div>
+  <div id="stg-company" class="settings-pane">
+    <div class="card pad" style="max-width:520px;">
+      <div class="form-grid">
+        <div class="field full"><label>Company Name</label><input id="s_name" value="${esc(co.name)}"></div>
+        <div class="field full"><label>Tagline</label><input id="s_tagline" value="${esc(co.tagline||'')}"></div>
+        <div class="field full"><label>Address</label><textarea id="s_address" rows="2">${esc(co.address)}</textarea></div>
+        <div class="field"><label>Phone</label><input id="s_phone" value="${esc(co.phone)}"></div>
+        <div class="field"><label>Email</label><input id="s_email" value="${esc(co.email)}"></div>
+      </div>
+      <button class="btn btn-primary" style="margin-top:12px;" onclick="saveCompany()">Save Company Profile</button>
+    </div>
+  </div>
+  <div id="stg-users" class="settings-pane" style="display:none;">
+    <div class="row-actions" style="margin-bottom:12px;"><button class="btn btn-primary" onclick="openUserModal()">+ Add User</button></div>
+    <div id="usersTableWrap"></div>
+  </div>
+  <div id="stg-invoice" class="settings-pane" style="display:none;">
+    <div class="card pad" style="max-width:480px;">
+      <div class="form-grid">
+        <div class="field"><label>Currency Symbol</label><input id="s_currSym" value="${esc(co.currencySymbol)}"></div>
+        <div class="field"><label>Tax Rate (%)</label><input id="s_tax" type="number" value="${co.taxRate}"></div>
+        <div class="field"><label>Invoice Prefix</label><input id="s_invPfx" value="${esc(co.invoicePrefix)}"></div>
+        <div class="field"><label>Next Invoice No.</label><input id="s_invNo" type="number" value="${co.nextInvoiceNo}"></div>
+        <div class="field"><label>Order Prefix</label><input id="s_ordPfx" value="${esc(co.orderPrefix)}"></div>
+        <div class="field"><label>Next Order No.</label><input id="s_ordNo" type="number" value="${co.nextOrderNo}"></div>
+        <div class="field"><label>WhatsApp Country Code</label><input id="s_wcc" value="${esc(co.whatsappCountryCode)}"></div>
+      </div>
+      <button class="btn btn-primary" style="margin-top:12px;" onclick="saveInvoiceSettings()">Save Settings</button>
+    </div>
+  </div>
+  <div id="stg-backup" class="settings-pane" style="display:none;">
+    <div class="card pad" style="max-width:480px;">
+      <p style="font-size:13px;color:var(--slate);margin-top:0;">All data is stored only on this device's browser storage. Export a backup regularly and keep it safe — restoring will overwrite all current data.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-outline" onclick="exportBackup()">⬇ Export Backup (.json)</button>
+        <label class="btn btn-outline" style="margin:0;">⬆ Restore Backup<input type="file" accept=".json" style="display:none" onchange="restoreBackup(event)"></label>
+        <button class="btn btn-danger" onclick="factoryReset()">⟲ Reset All Data</button>
+      </div>
+    </div>
+  </div>`;
+  renderUsersTable();
+};
+function settingsTab(tabEl){
+  document.querySelectorAll('.tabs .tab').forEach(t=>t.classList.remove('active'));
+  tabEl.classList.add('active');
+  document.querySelectorAll('.settings-pane').forEach(p=>p.style.display='none');
+  document.getElementById('stg-'+tabEl.dataset.tab).style.display='block';
+}
+function saveCompany(){
+  Object.assign(DB.company,{name:document.getElementById('s_name').value, tagline:document.getElementById('s_tagline').value, address:document.getElementById('s_address').value, phone:document.getElementById('s_phone').value, email:document.getElementById('s_email').value});
+  saveDB(); toast('Company profile saved'); showPage('settings');
+}
+function saveInvoiceSettings(){
+  Object.assign(DB.company,{currencySymbol:document.getElementById('s_currSym').value, taxRate:Number(document.getElementById('s_tax').value), invoicePrefix:document.getElementById('s_invPfx').value, nextInvoiceNo:Number(document.getElementById('s_invNo').value), orderPrefix:document.getElementById('s_ordPfx').value, nextOrderNo:Number(document.getElementById('s_ordNo').value), whatsappCountryCode:document.getElementById('s_wcc').value});
+  saveDB(); toast('Settings saved');
+}
+function renderUsersTable(){
+  const wrap=document.getElementById('usersTableWrap'); if(!wrap) return;
+  renderTable(wrap, [
+    {key:'name',label:'Name'},{key:'username',label:'Username'},{key:'role',label:'Role',render:u=>badge(u.role,'slate')},
+  ], DB.users, {actions:u=>`<button class="icon-btn" onclick="openUserModal('${u.id}')">✎</button><button class="icon-btn danger" onclick="deleteUser('${u.id}')">🗑</button>`});
+}
+function openUserModal(id){
+  const initial=id?DB.users.find(u=>u.id===id):{role:'operator'};
+  openModal(id?'Edit User':'Add User',[
+    {key:'name',label:'Full Name',required:true},{key:'username',label:'Username',required:true},
+    {key:'password',label:'Password',required:!id,placeholder:id?'Leave blank to keep current':''},
+    {key:'role',label:'Role',type:'select',options:['owner','manager','accountant','operator']},
+  ], initial, (data)=>{
+    if(id){ if(!data.password) delete data.password; Object.assign(initial,data); toast('User updated'); }
+    else { data.id=uid('u'); DB.users.push(data); toast('User added'); }
+    saveDB(); showPage('settings'); setTimeout(()=>document.querySelector('.tab[data-tab="users"]').click(),50);
+  });
+}
+function deleteUser(id){ if(DB.users.length<=1){ toast('At least one user must remain.'); return;} if(!confirm('Delete this user?')) return; DB.users=DB.users.filter(u=>u.id!==id); saveDB(); showPage('settings'); setTimeout(()=>document.querySelector('.tab[data-tab="users"]').click(),50); }
+
+function exportBackup(){
+  const blob=new Blob([JSON.stringify(DB,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='threadline-backup-'+todayStr()+'.json'; a.click();
+  toast('Backup downloaded');
+}
+function restoreBackup(ev){
+  const file=ev.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{ const data=JSON.parse(reader.result); DB=data; saveDB(); toast('Backup restored'); location.reload(); }
+    catch(e){ toast('Invalid backup file'); }
+  };
+  reader.readAsText(file);
+}
+function factoryReset(){
+  if(!confirm('This will erase ALL data on this device. Continue?')) return;
+  if(!confirm('Are you absolutely sure? This cannot be undone.')) return;
+  localStorage.removeItem(DB_KEY); location.reload();
+}
+
+/* ============================== BOOTSTRAP ============================== */
+document.getElementById('loginPass').addEventListener('keyup',e=>{ if(e.key==='Enter') doLogin(); });
+document.getElementById('loginUser').addEventListener('keyup',e=>{ if(e.key==='Enter') doLogin(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeModal(); });
+
+// auto-login if a session already exists on this device
+if(DB.session && DB.session.userId && DB.users.find(u=>u.id===DB.session.userId)){
+  enterApp();
+}
+</script>
+</body>
+</html>
